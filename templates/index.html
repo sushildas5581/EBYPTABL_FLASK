@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EBYPTABL Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .status {
+            padding: 15px 30px;
+            background: {% if file_loaded %}#4caf50{% else %}#f44336{% endif %};
+            color: white;
+            font-weight: bold;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .form-section {
+            background: #f5f5f5;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-group small {
+            display: block;
+            margin-top: 5px;
+            color: #666;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 5px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .result {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .result.success {
+            background: #e8f5e9;
+            border-left: 5px solid #4caf50;
+        }
+        
+        .result.warning {
+            background: #fff3e0;
+            border-left: 5px solid #ff9800;
+        }
+        
+        .result.error {
+            background: #ffebee;
+            border-left: 5px solid #f44336;
+        }
+        
+        .result h3 {
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+        
+        .result-details {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .result-details strong {
+            color: #667eea;
+        }
+        
+        .examples {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+        }
+        
+        .examples h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .example-item {
+            background: white;
+            padding: 10px 15px;
+            margin: 8px 0;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+            border: 1px solid #ddd;
+        }
+        
+        .example-item:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        .info-section {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+        }
+        
+        .info-section h3 {
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+        
+        .info-section ul {
+            margin-left: 20px;
+        }
+        
+        .info-section li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 EBYPTABL Sequence Analyzer</h1>
+            <p>Analyze Error Bypass Table to find available sequence slots</p>
+        </div>
+        
+        <div class="status">
+            {% if file_loaded %}
+                ✓ File loaded successfully: {{ total_rows }} rows parsed (SUB_PLN=780 & SVC_PLN=780 only)
+            {% else %}
+                ✗ Error: EBYPTABL.TXT file not found
+            {% endif %}
+        </div>
+        
+        <div class="content">
+            <form id="analyzeForm" {% if not file_loaded %}style="pointer-events: none; opacity: 0.5;"{% endif %}>
+                <div class="form-section">
+                    <div class="form-group">
+                        <label for="edit_code">EDIT Code *</label>
+                        <input type="text" id="edit_code" name="edit_code" placeholder="e.g., E417, F956, E433" required>
+                        <small>Enter the edit code to search for</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="vip">VIP *</label>
+                        <input type="text" id="vip" name="vip" placeholder="e.g., 256, 413, 858" required>
+                        <small>Enter VIP value</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="free_slots">FREE_SLOTS *</label>
+                        <input type="number" id="free_slots" name="free_slots" value="1" min="1" required>
+                        <small>Number of consecutive slots needed</small>
+                    </div>
+                    
+                    <button type="submit" class="btn" {% if not file_loaded %}disabled{% endif %}>
+                        🔍 Analyze
+                    </button>
+                </div>
+            </form>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing...</p>
+            </div>
+            
+            <div class="result" id="result"></div>
+            
+            <div class="examples">
+                <h3>📝 Example Inputs (Click to use)</h3>
+                <div class="example-item" onclick="setExample('E998', '256', 1)">
+                    EDIT: E998, VIP: 256, FREE_SLOTS: 1
+                </div>
+                <div class="example-item" onclick="setExample('E998', '413', 1)">
+                    EDIT: E998, VIP: 413, FREE_SLOTS: 1
+                </div>
+                <div class="example-item" onclick="setExample('E417', '999', 3)">
+                    EDIT: E417, VIP: 999, FREE_SLOTS: 3
+                </div>
+                <div class="example-item" onclick="setExample('F956', '256', 5)">
+                    EDIT: F956, VIP: 256, FREE_SLOTS: 5
+                </div>
+            </div>
+            
+            <div class="info-section">
+                <h3>📖 How it works:</h3>
+                <ul>
+                    <li><strong>Enter EDIT code:</strong> The edit code you want to analyze (e.g., E417, F956, E998)</li>
+                    <li><strong>Enter VIP:</strong> Specify the VIP value to filter by (e.g., 256, 413, 858, 999)</li>
+                    <li><strong>Enter FREE_SLOTS:</strong> Number of consecutive sequence slots you need</li>
+                    <li><strong>Click Analyze:</strong> The tool will find gaps and recommend where to insert new entries</li>
+                </ul>
+                
+                <h3 style="margin-top: 20px;">📊 Output Scenarios:</h3>
+                <ul>
+                    <li><strong>✓ Gap Found:</strong> Shows two boundary rows where you can insert entries</li>
+                    <li><strong>⚠ No Gap Found:</strong> Shows the last row and recommends coding after it</li>
+                    <li><strong>✗ EDIT Not Found:</strong> Indicates the EDIT/VIP combination doesn't exist</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function setExample(edit, vip, slots) {
+            document.getElementById('edit_code').value = edit;
+            document.getElementById('vip').value = vip;
+            document.getElementById('free_slots').value = slots;
+        }
+        
+        document.getElementById('analyzeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+            
+            // Show loading
+            loading.style.display = 'block';
+            result.style.display = 'none';
+            
+            // Get form data
+            const formData = new FormData(e.target);
+            
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                // Hide loading
+                loading.style.display = 'none';
+                
+                // Show result
+                result.style.display = 'block';
+                
+                if (data.error) {
+                    result.className = 'result error';
+                    result.innerHTML = `<h3>✗ Error</h3><p>${data.error}</p>`;
+                } else if (data.status === 'gap_found') {
+                    result.className = 'result success';
+                    result.innerHTML = `
+                        <h3>✓ Sufficient Gap Found</h3>
+                        <p><strong>Search Parameters:</strong></p>
+                        <ul>
+                            <li>EDIT: ${data.edit_code}</li>
+                            <li>VIP: ${data.vip}</li>
+                            <li>FREE_SLOTS Required: ${data.free_slots}</li>
+                        </ul>
+                        <p><strong>Result:</strong> Gap of ${data.gap} slots found between SEQ ${data.row_before.SEQ} and ${data.row_after.SEQ}</p>
+                        
+                        <div class="result-details">
+                            <strong>Row before gap:</strong><br>
+                            SUB PLN: ${data.row_before.SUB_PLN}, SVC PLN: ${data.row_before.SVC_PLN}, 
+                            NETWORK ID: ${data.row_before.NETWORK_ID || '(empty)'}, 
+                            VIP: ${data.row_before.VIP}, SEQ: ${data.row_before.SEQ}, EDIT: ${data.row_before.EDIT}
+                        </div>
+                        
+                        <div class="result-details">
+                            <strong>Row after gap:</strong><br>
+                            SUB PLN: ${data.row_after.SUB_PLN}, SVC PLN: ${data.row_after.SVC_PLN}, 
+                            NETWORK ID: ${data.row_after.NETWORK_ID || '(empty)'}, 
+                            VIP: ${data.row_after.VIP}, SEQ: ${data.row_after.SEQ}, EDIT: ${data.row_after.EDIT}
+                        </div>
+                        
+                        <p><strong>Available slots:</strong> ${String(data.available_start).padStart(4, '0')} through ${String(data.available_end).padStart(4, '0')} (${data.gap} slots available)</p>
+                    `;
+                } else if (data.status === 'no_gap') {
+                    result.className = 'result warning';
+                    result.innerHTML = `
+                        <h3>⚠ No Sufficient Gap Found</h3>
+                        <p><strong>Search Parameters:</strong></p>
+                        <ul>
+                            <li>EDIT: ${data.edit_code}</li>
+                            <li>VIP: ${data.vip}</li>
+                            <li>FREE_SLOTS Required: ${data.free_slots}</li>
+                        </ul>
+                        <p><strong>Result:</strong> No gap between existing entries has ${data.free_slots} or more available slots.</p>
+                        
+                        <div class="result-details">
+                            <strong>Last row for EDIT ${data.edit_code}:</strong><br>
+                            SUB PLN: ${data.last_row.SUB_PLN}, SVC PLN: ${data.last_row.SVC_PLN}, 
+                            NETWORK ID: ${data.last_row.NETWORK_ID || '(empty)'}, 
+                            VIP: ${data.last_row.VIP}, SEQ: ${data.last_row.SEQ}, EDIT: ${data.last_row.EDIT}
+                        </div>
+                        
+                        <p><strong>Recommendation:</strong> Code after SEQ ${data.last_row.SEQ}</p>
+                    `;
+                } else if (data.status === 'not_found') {
+                    result.className = 'result error';
+                    result.innerHTML = `
+                        <h3>✗ EDIT Not Found</h3>
+                        <p><strong>Search Parameters:</strong></p>
+                        <ul>
+                            <li>EDIT: ${data.edit_code}</li>
+                            <li>VIP: ${data.vip}</li>
+                            <li>FREE_SLOTS Required: ${data.free_slots}</li>
+                        </ul>
+                        
+                        <div class="result-details">
+                            <strong>Result:</strong> INPUT ${data.edit_code} not present in the table (SUB_PLN=780 & SVC_PLN=780 & VIP=${data.vip} filter applied)
+                        </div>
+                        
+                        <p><strong>Recommendation:</strong> Start with SEQ 0001</p>
+                        
+                        <p><strong>Available EDIT codes (first 20):</strong><br>
+                        <small>${data.unique_edits.join(', ')}</small></p>
+                    `;
+                }
+            } catch (error) {
+                loading.style.display = 'none';
+                result.style.display = 'block';
+                result.className = 'result error';
+                result.innerHTML = `<h3>✗ Error</h3><p>Failed to analyze: ${error.message}</p>`;
+            }
+        });
+    </script>
+</body>
+</html>
